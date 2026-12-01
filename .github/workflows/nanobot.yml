@@ -1,0 +1,46 @@
+name: Build nanobot image
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nanobot.yml']
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+concurrency:
+  group: nanobot-ghcr
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NANOBOT_VERSION: v0.4.2
+      EXPECTED_REVISION_PREFIX: 0dc8679
+      IMAGE: ghcr.io/caismis/nanobot
+    steps:
+      - name: Build official Dockerfile for the DX4600
+        run: |
+          git clone --depth 1 --branch "$NANOBOT_VERSION" https://github.com/HKUDS/nanobot.git src
+          revision="$(git -C src rev-parse HEAD)"
+          [[ "$revision" == "$EXPECTED_REVISION_PREFIX"* ]]
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=$revision" \
+            --label "org.opencontainers.image.version=$NANOBOT_VERSION" \
+            -t "$IMAGE:$NANOBOT_VERSION" src
+      - name: Smoke-test the image
+        run: |
+          [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$IMAGE:$NANOBOT_VERSION")" == linux/amd64 ]]
+          docker run --rm --network none "$IMAGE:$NANOBOT_VERSION" --help
+      - name: Publish to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$NANOBOT_VERSION"
