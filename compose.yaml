@@ -1,0 +1,14 @@
+services:
+  nanobot:
+    image: ghcr.io/caismis/nanobot:v0.4.2
+    command: ["gateway"]
+    restart: unless-stopped
+    environment:
+      NANOBOT_DOCKER_BOOTSTRAP: "1"
+    volumes:
+      - ./data:/home/nanobot/.nanobot
+    ports:
+      - "8765:8765"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
