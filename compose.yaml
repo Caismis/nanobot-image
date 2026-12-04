@@ -1,14 +1,20 @@
 services:
-  nanobot:
-    image: ghcr.io/caismis/nanobot:v0.4.2
-    command: ["gateway"]
-    restart: unless-stopped
-    environment:
-      NANOBOT_DOCKER_BOOTSTRAP: "1"
-    volumes:
-      - ./data:/home/nanobot/.nanobot
+  ds-bot:
+    image: ghcr.io/caismis/nanobot:ds-bot-v0.4.6
     ports:
-      - "8765:8765"
-    cap_drop: [ALL]
-    cap_add: [CHOWN, SETGID, SETUID]
-    security_opt: ["no-new-privileges:true"]
+      - "13080:3080"
+    environment:
+      DEEPSEEK_API_KEY: "填你的 DeepSeek API Key"
+      PUID: "1000"
+      PGID: "1000"
+      DSH_HOST: "0.0.0.0"
+      DSH_LISTEN_PORT: "3080"
+      DSH_TRUSTED_HOST: "192.168.50.93,app-13080-dx4600-abaa-9700.cn25.ugdocker.link"
+    volumes:
+      - dsbot-data:/data
+      - dsbot-workspace:/workspace
+    restart: unless-stopped
+    stop_grace_period: 15s
+volumes:
+  dsbot-data:
+  dsbot-workspace:

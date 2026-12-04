@@ -1,0 +1,45 @@
+name: Build DS-Bot image
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ds-bot.yml']
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+concurrency:
+  group: ds-bot-ghcr
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      VERSION: v0.4.6
+      REVISION: 5af851bb634f97f6db3c12bc08d0bd68204ec292
+      IMAGE: ghcr.io/caismis/nanobot:ds-bot-v0.4.6
+    steps:
+      - name: Build pinned upstream image for linux/amd64
+        run: |
+          git clone --depth 1 --branch "$VERSION" https://github.com/Fei-Craft/DS-Bot.git src
+          test "$(git -C src rev-parse HEAD)" = "$REVISION"
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            -t "$IMAGE" -f src/docker/Dockerfile src
+      - name: Test container startup, login, Bot API and persistent data
+        run: |
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
+          node src/docker/test.mjs "$IMAGE"
+      - name: Publish DS-Bot tag without changing legacy Nanobot tags
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
