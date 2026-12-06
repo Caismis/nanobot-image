@@ -1,6 +1,6 @@
 services:
   ds-bot:
-    image: ghcr.io/caismis/nanobot:ds-bot-v0.4.6
+    image: ghcr.io/caismis/nanobot:ds-bot-v0.4.7
     ports:
       - "13080:3080"
     environment:
