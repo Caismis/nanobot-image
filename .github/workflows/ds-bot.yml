@@ -18,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      VERSION: v0.4.6
-      REVISION: 5af851bb634f97f6db3c12bc08d0bd68204ec292
-      IMAGE: ghcr.io/caismis/nanobot:ds-bot-v0.4.6
+      VERSION: v0.4.7
+      REVISION: 75ad7f7bd45573c1ed2c9b58dcd41f790c9eb104
+      IMAGE: ghcr.io/caismis/nanobot:ds-bot-v0.4.7
     steps:
       - name: Build pinned upstream image for linux/amd64
         run: |
